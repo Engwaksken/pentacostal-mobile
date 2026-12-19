@@ -6,6 +6,7 @@ import '../core/config.dart';
 import '../core/session.dart';
 import '../widgets/ui.dart';
 import 'forgot_password_screen.dart';
+import 'verify_code_screen.dart';
 
 /// Sign in with a membership number and the member's portal password. Pledge numbers do not sign in.
 class LoginScreen extends StatefulWidget {
@@ -37,7 +38,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await context.read<Session>().signIn(_identifier.text, _password.text);
+      final pending = await context.read<Session>().signIn(_identifier.text, _password.text);
+      if (pending != null && mounted) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VerifyCodeScreen(pending: pending)));
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
