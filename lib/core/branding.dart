@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'format.dart';
 
 /// Branding configured by an administrator in the church website settings.
 @immutable
@@ -22,7 +23,7 @@ class ChurchBranding {
   final Color text;
 
   factory ChurchBranding.fromJson(Map<String, dynamic> json) {
-    final colors = Map<String, dynamic>.from(json['colors'] as Map? ?? {});
+    final colors = asMap(json['colors']);
     return ChurchBranding(
       name: _string(json['name'], 'Pentecostal Church'),
       subtitle: _string(json['subtitle']),

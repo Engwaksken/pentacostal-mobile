@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api_client.dart';
 import 'branding.dart';
+import 'format.dart';
 
 /// Where the sign-in token is kept between app launches.
 abstract class TokenStore {
@@ -51,7 +52,7 @@ class Session extends ChangeNotifier {
   Future<void> loadBranding() async {
     try {
       final data = await api.get('branding');
-      final church = Map<String, dynamic>.from(data['church'] as Map? ?? {});
+      final church = asMap(data['church']);
       branding = ChurchBranding.fromJson(church);
       notifyListeners();
     } on ApiException catch (e) {

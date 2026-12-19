@@ -39,7 +39,7 @@ var notificationsRead = false;
 /// Mary's password on the fake server; reset_password changes it.
 var memberPassword = 'Member@123';
 
-/// Fake API: accepts RCOU-2026-0001 or P-001 with [memberPassword]; reset code 123456.
+/// Fake API: accepts RCOU-2026-0001 (not the pledge number P-001) with [memberPassword]; reset code 123456.
 http.Response fakeApi(http.Request request, {bool expireToken = false}) {
   final action = request.url.queryParameters['action'];
   http.Response json(int status, Map<String, dynamic> body) =>
@@ -47,9 +47,9 @@ http.Response fakeApi(http.Request request, {bool expireToken = false}) {
 
   if (action == 'login') {
     final body = jsonDecode(request.body) as Map<String, dynamic>;
-    final okId = ['RCOU-2026-0001', 'P-001'].contains(body['identifier']);
+    final okId = body['identifier'] == 'RCOU-2026-0001';
     if (okId && body['password'] == memberPassword) return json(200, {'success': true, 'token': validToken, 'member': member});
-    return json(401, {'success': false, 'message': 'The membership/pledge number or password is incorrect.'});
+    return json(401, {'success': false, 'message': 'The membership number or password is incorrect.'});
   }
   if (action == 'forgot_password') {
     return json(200, {'success': true, 'message': 'A 6-digit code has been sent.'});
@@ -150,7 +150,7 @@ void main() {
     final session = makeSession();
     await session.restore();
     await tester.pumpWidget(MemberApp(session: session));
-    expect(find.text('Membership or pledge number'), findsOneWidget);
+    expect(find.text('Membership number'), findsOneWidget);
   });
 
   testWidgets('asks for both fields before contacting the server', (tester) async {
@@ -159,7 +159,7 @@ void main() {
     await tester.pumpWidget(MemberApp(session: session));
     await tester.tap(find.byKey(const Key('signIn')));
     await tester.pump();
-    expect(find.text('Enter your membership or pledge number.'), findsOneWidget);
+    expect(find.text('Enter your membership number.'), findsOneWidget);
     expect(find.text('Enter your password.'), findsOneWidget);
   });
 
@@ -178,21 +178,22 @@ void main() {
     expect(find.text('Harvest Sunday'), findsOneWidget);
   });
 
-  testWidgets('signs in with a pledge number', (tester) async {
+  testWidgets('a pledge number does not sign in', (tester) async {
     final session = makeSession();
     await session.restore();
     await tester.pumpWidget(MemberApp(session: session));
     await signIn(tester, '  P-001 ', 'Member@123');
-    expect(find.text('Welcome back, Mary'), findsOneWidget);
+    expect(session.status, SessionStatus.signedOut);
+    expect(find.text('The membership number or password is incorrect.'), findsOneWidget);
   });
 
   testWidgets('shows the server message for a wrong password', (tester) async {
     final session = makeSession();
     await session.restore();
     await tester.pumpWidget(MemberApp(session: session));
-    await signIn(tester, 'P-001', 'wrong');
+    await signIn(tester, 'RCOU-2026-0001', 'wrong');
     expect(session.status, SessionStatus.signedOut);
-    expect(find.text('The membership/pledge number or password is incorrect.'), findsOneWidget);
+    expect(find.text('The membership number or password is incorrect.'), findsOneWidget);
   });
 
   testWidgets('restores a saved sign-in', (tester) async {
@@ -207,7 +208,7 @@ void main() {
     final session = makeSession(savedToken: 'b' * 64);
     await session.restore();
     await tester.pumpWidget(MemberApp(session: session));
-    expect(find.text('Membership or pledge number'), findsOneWidget);
+    expect(find.text('Membership number'), findsOneWidget);
     expect((session.store as MemoryTokenStore).token, isNull);
   });
 
@@ -223,7 +224,7 @@ void main() {
     await tester.pumpWidget(MemberApp(session: session));
     await tester.pumpAndSettle();
     expect(find.text('Your session has ended. Please sign in again.'), findsOneWidget);
-    expect(find.text('Membership or pledge number'), findsOneWidget);
+    expect(find.text('Membership number'), findsOneWidget);
   });
 
   testWidgets('sign out from the profile tab returns to sign-in', (tester) async {
@@ -239,7 +240,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
     await tester.pumpAndSettle();
-    expect(find.text('Membership or pledge number'), findsOneWidget);
+    expect(find.text('Membership number'), findsOneWidget);
     expect((session.store as MemoryTokenStore).token, isNull);
   });
 
@@ -294,11 +295,11 @@ void main() {
     final session = makeSession();
     await session.restore();
     await tester.pumpWidget(MemberApp(session: session));
-    await tester.enterText(find.byKey(const Key('identifier')), 'P-001');
+    await tester.enterText(find.byKey(const Key('identifier')), 'RCOU-2026-0001');
     await tester.tap(find.byKey(const Key('forgotPassword')));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(TextFormField, 'P-001'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'RCOU-2026-0001'), findsOneWidget);
     await tester.tap(find.byKey(const Key('sendCode')));
     await tester.pumpAndSettle();
     expect(find.text('A 6-digit code has been sent.'), findsOneWidget);

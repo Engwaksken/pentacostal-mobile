@@ -7,7 +7,7 @@ import '../core/session.dart';
 import '../widgets/ui.dart';
 import 'forgot_password_screen.dart';
 
-/// Sign in with a membership number or pledge number and the member's portal password.
+/// Sign in with a membership number and the member's portal password. Pledge numbers do not sign in.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -63,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
             Text('Welcome', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Sign in with your membership or pledge number.',
+              'Sign in with your membership number.',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
@@ -82,12 +82,12 @@ class _LoginScreenState extends State<LoginScreen> {
               autocorrect: false,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
-                labelText: 'Membership or pledge number',
-                hintText: 'e.g. RCOU-2026-0001 or P-001',
+                labelText: 'Membership number',
+                hintText: 'e.g. RCOU-2026-0001',
                 prefixIcon: Icon(Icons.badge_outlined),
               ),
               validator: (v) => (v ?? '').trim().isEmpty
-                  ? 'Enter your membership or pledge number.'
+                  ? 'Enter your membership number.'
                   : null,
             ),
             const SizedBox(height: 16),

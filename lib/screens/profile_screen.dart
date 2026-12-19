@@ -21,7 +21,7 @@ Future<void> confirmSignOut(BuildContext context, Session session) async {
     builder: (context) => AlertDialog(
       title: const Text('Sign out?'),
       content: const Text(
-        'You will need your membership or pledge number and password to sign in again.',
+        'You will need your membership number and password to sign in again.',
       ),
       actions: [
         TextButton(
@@ -54,7 +54,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final session = context.watch<Session>();
     final data = await session.api.get('me');
     session.updateMember(
-      Map<String, dynamic>.from(data['member'] as Map? ?? {}),
+      asMap(data['member']),
     );
     return data;
   }
@@ -109,7 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         file.name,
       );
       session.updateMember(
-        Map<String, dynamic>.from(data['member'] as Map? ?? {}),
+        asMap(data['member']),
       );
       messenger.showSnackBar(
         SnackBar(content: Text(asText(data['message'], 'Photo updated.'))),
@@ -142,7 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         key: _view,
         load: _load,
         builder: (context, data) {
-          final m = Map<String, dynamic>.from(data['member'] as Map? ?? {});
+          final m = asMap(data['member']);
           final name = asText(m['full_name'], 'Member');
           final photo = asText(m['photo_url']);
           final scheme = Theme.of(context).colorScheme;

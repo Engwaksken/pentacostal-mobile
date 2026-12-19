@@ -41,9 +41,7 @@ class DashboardScreen extends StatelessWidget {
           final verses = List<Map<String, dynamic>>.from(
             data['verses'] as List? ?? [],
           );
-          final pledges = Map<String, dynamic>.from(
-            data['pledges'] as Map? ?? {},
-          );
+          final pledges = asMap(data['pledges']);
           final announcements = List<Map<String, dynamic>>.from(
             data['announcements'] as List? ?? [],
           );
