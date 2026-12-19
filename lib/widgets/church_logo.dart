@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Displays the admin-configured church logo, falling back to the bundled mark.
 class ChurchLogo extends StatelessWidget {
