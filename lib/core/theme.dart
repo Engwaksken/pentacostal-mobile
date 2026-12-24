@@ -1,27 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/page_background.dart';
 import 'branding.dart';
 
-/// Default colors used until admin branding is loaded from the website.
+/// The church's colors from the website settings (set by [buildAppTheme]), and a few fixed ones.
 class AppColors {
-  static const purple = Color(0xFF4A1E8F);
-  static const purpleDark = Color(0xFF2B0E58);
-  static const purpleLight = Color(0xFF6B3BB5);
-  static const gold = Color(0xFFD4A62A);
+  static ChurchBranding _brand = const ChurchBranding();
+
+  static Color get purple => _brand.primary;
+  static Color get purpleDark => Color.lerp(purple, Colors.black, .4)!;
+  static Color get purpleLight => Color.lerp(purple, Colors.white, .18)!;
+  static Color get gold => _brand.secondary;
+  static Color get background => _brand.background;
+  static Color get field => Color.lerp(purple, Colors.white, .92)!;
+  static Color get outline => Color.lerp(purple, Colors.white, .78)!;
+
   static const goldSoft = Color(0xFFFFF3D6);
   static const goldText = Color(0xFF6B4D00);
   static const blue = Color(0xFF1F4E9E);
-  static const background = Color(0xFFF6F4FA);
-  static const field = Color(0xFFF0ECF6);
-  static const outline = Color(0xFFE5DFEE);
   static const success = Color(0xFF237A4B);
   static const successSoft = Color(0xFFDDF3E6);
-
-  static const brandGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [purpleDark, purple, purpleLight],
-  );
 }
 
 /// Corner radii used across the app.
@@ -66,9 +64,10 @@ class AppTones {
 }
 
 ThemeData buildAppTheme([ChurchBranding branding = const ChurchBranding()]) {
+  AppColors._brand = branding;
   final primary = branding.primary;
   final secondary = branding.secondary;
-  final outline = const Color(0xFFE5DFEE);
+  final outline = AppColors.outline;
   final scheme = ColorScheme.fromSeed(
     seedColor: primary,
     primary: primary,
@@ -109,10 +108,12 @@ ThemeData buildAppTheme([ChurchBranding branding = const ChurchBranding()]) {
   const buttonSize = Size(64, 52);
 
   return base.copyWith(
-    scaffoldBackgroundColor: branding.background,
+    // The colour and graphics come from PageBackground, behind every page.
+    scaffoldBackgroundColor: Colors.transparent,
+    pageTransitionsTheme: BackgroundPageTransitions.theme,
     textTheme: textTheme,
     appBarTheme: AppBarTheme(
-      backgroundColor: branding.background,
+      backgroundColor: Colors.transparent,
       foregroundColor: scheme.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -193,7 +194,8 @@ ThemeData buildAppTheme([ChurchBranding branding = const ChurchBranding()]) {
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
-      elevation: 0,
+      elevation: 3,
+      shadowColor: AppColors.purpleDark.withValues(alpha: .35),
       margin: const EdgeInsets.symmetric(vertical: 6),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/daily_verses.dart';
@@ -8,15 +7,19 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/remote_view.dart';
 import '../widgets/ui.dart';
+import 'faith_views.dart';
 import 'home_shell.dart';
 import 'notifications_screen.dart';
+import 'prayer_views.dart';
+import 'word_views.dart';
+import 'worship_screen.dart';
 
-/// Home: a daily page with a greeting, today's verse, shortcuts, what's next at church,
-/// the member's pledge progress and the latest announcements.
+/// Home: a greeting and shortcuts, then the Word for today, prayer, devotional and latest service summary, what's next at
+/// church, announcements and last the member's pledges.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key, required this.onOpenTab});
 
-  /// Opens a section of the app (1 = Giving, 2 = Worship, 3 = Church), on an inner tab when given.
+  /// Opens a section of the app (1 = Pledges, 2 = Word, 3 = Church), on an inner tab when given.
   final void Function(int section, [int? tab]) onOpenTab;
 
   @override
@@ -48,23 +51,58 @@ class DashboardScreen extends StatelessWidget {
           final programs = List<Map<String, dynamic>>.from(
             data['programs'] as List? ?? [],
           );
+          final summary = asMap(data['service_summary']);
+          final prayer = asMap(data['prayer']);
+          final devotional = asMap(data['devotional']);
+          final reading = asMap(data['word_reading']);
+          final summaryDate = DateTime.tryParse(asText(summary['service_date']));
           const side = EdgeInsets.symmetric(horizontal: AppSpace.page);
           return ListView(
             padding: const EdgeInsets.only(bottom: 24),
             children: [
               _Header(
                 member: member,
-                hero: verses.isEmpty
-                    ? const _VerseCard.local()
-                    : _VerseCard(verse: verses.first),
+                hero: _Stories(
+                  onOpen: onOpenTab,
+                  unreadWord: reading.isNotEmpty && reading['read_today'] != true,
+                  newDevotional: devotional.isNotEmpty && asMap(devotional['amen'])['mine'] != true,
+                  newSummary: summaryDate != null && DateTime.now().difference(summaryDate).inDays <= 7,
+                ),
               ),
               Padding(
                 padding: side,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 18),
-                    _QuickActions(open: onOpenTab),
+                    const SizedBox(height: 10),
+                    // The server puts the Word for today first.
+                    TodayWordCard(
+                      verse: verses.isEmpty ? _localVerse() : verses.first,
+                      reading: reading,
+                      amen: data['word_amen'],
+                      onMore: () => onOpenTab(2, WorshipScreen.wordTab),
+                    ),
+                    if (prayer.isNotEmpty)
+                      PrayNowCard(
+                        prayer: prayer,
+                        onMore: () => onOpenTab(2, WorshipScreen.prayersTab),
+                      ),
+                    if (devotional.isNotEmpty) ...[
+                      SectionTitle(
+                        "Today's devotional",
+                        actionLabel: 'All',
+                        onAction: () => onOpenTab(2, WorshipScreen.growTab),
+                      ),
+                      FaithCard(item: devotional),
+                    ],
+                    if (summary.isNotEmpty) ...[
+                      SectionTitle(
+                        'From our last service',
+                        actionLabel: 'All',
+                        onAction: () => onOpenTab(2, WorshipScreen.summariesTab),
+                      ),
+                      ServiceSummaryCard(summary: summary),
+                    ],
                     SectionTitle(
                       'Up next',
                       actionLabel: 'All programs',
@@ -82,15 +120,6 @@ class DashboardScreen extends StatelessWidget {
                         onTap: () => onOpenTab(3, 1),
                       ),
                     SectionTitle(
-                      'My pledges',
-                      actionLabel: 'View',
-                      onAction: () => onOpenTab(1, 0),
-                    ),
-                    _PledgeSummary(
-                      pledges: pledges,
-                      onTap: () => onOpenTab(1, 0),
-                    ),
-                    SectionTitle(
                       'Announcements',
                       actionLabel: 'All',
                       onAction: () => onOpenTab(3, 0),
@@ -105,11 +134,15 @@ class DashboardScreen extends StatelessWidget {
                         announcement: a,
                         onTap: () => onOpenTab(3, 0),
                       ),
-                    if (verses.length > 1) ...[
-                      const SectionTitle('More scripture'),
-                      for (final v in verses.skip(1))
-                        _VerseCard(verse: v, compact: true),
-                    ],
+                    SectionTitle(
+                      'My pledges',
+                      actionLabel: 'View',
+                      onAction: () => onOpenTab(1, 0),
+                    ),
+                    _PledgeSummary(
+                      pledges: pledges,
+                      onTap: () => onOpenTab(1, 0),
+                    ),
                   ],
                 ),
               ),
@@ -141,6 +174,7 @@ class _Header extends StatelessWidget {
     final fg = AppTones.on(scheme.primary);
     final now = DateTime.now();
     final firstName = asText(member['full_name'], 'Member').split(' ').first;
+    final role = context.watch<Session>().account.role;
     Widget tag(IconData icon, String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -221,6 +255,8 @@ class _Header extends StatelessWidget {
                         Icons.badge_outlined,
                         'Member No: ${asText(member['member_no'], '-')}',
                       ),
+                      if (role.isNotEmpty && role.toLowerCase() != 'member')
+                        tag(Icons.verified_user_outlined, role),
                       if (asText(member['pledge_no']).isNotEmpty)
                         tag(
                           Icons.handshake_outlined,
@@ -242,263 +278,69 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Scripture card. The first verse from the church is the "Today" hero; when there is none, a
-/// verse from the local daily rotation is shown instead. The hero card collapses to a short
-/// preview; tapping it (or the chevron) expands the full verse.
-class _VerseCard extends StatefulWidget {
-  const _VerseCard({
-    required Map<String, dynamic> this.verse,
-    this.compact = false,
-  });
-
-  const _VerseCard.local() : verse = null, compact = false;
-
-  final Map<String, dynamic>? verse;
-  final bool compact;
-
-  @override
-  State<_VerseCard> createState() => _VerseCardState();
+/// Scripture from the app's own daily list, for a website that sends none.
+Map<String, dynamic> _localVerse() {
+  final verse = verseForDay();
+  return {'reference': verse.reference, 'verse_text': verse.text, 'translation': 'KJV'};
 }
 
-class _VerseCardState extends State<_VerseCard> {
-  bool _expanded = false;
+/// Circles for what members open most, four to a row so all are in view. A gold ring means there is something new.
+class _Stories extends StatelessWidget {
+  const _Stories({required this.onOpen, required this.unreadWord, required this.newSummary, required this.newDevotional});
 
-  void _toggle() => setState(() => _expanded = !_expanded);
+  final void Function(int section, [int? tab]) onOpen;
+  final bool unreadWord;
+  final bool newSummary;
+  final bool newDevotional;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final v = widget.verse;
-    final compact = widget.compact;
-    final local = v == null ? verseForDay() : null;
-    final text = local?.text ?? asText(v?['verse_text']);
-    final translation = local == null ? asText(v?['translation']) : 'KJV';
-    final reference = local?.reference ?? asText(v?['reference']);
-    final citation = translation.isEmpty
-        ? reference
-        : '$reference ($translation)';
-    final isToday =
-        v != null &&
-        asText(v['display_date']) ==
-            DateTime.now().toIso8601String().substring(0, 10);
-    final heading = local != null
-        ? "TODAY'S SCRIPTURE"
-        : (isToday ? 'VERSE OF THE DAY' : 'BIBLE VERSE');
-    final accent = scheme.secondary;
-
-    if (compact) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                text,
-                style: TextStyle(
-                  fontFamily: 'serif',
-                  fontSize: 16,
-                  fontStyle: FontStyle.italic,
-                  height: 1.55,
-                  color: scheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                '— $citation',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: scheme.primary,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card + 4),
-        boxShadow: [
-          BoxShadow(
-            color: scheme.primary.withValues(alpha: .16),
-            blurRadius: 26,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: _toggle,
-          child: Stack(
-            children: [
-              Positioned(
-                right: -8,
-                bottom: -26,
-                child: Icon(
-                  Icons.format_quote_rounded,
-                  size: 120,
-                  color: accent.withValues(alpha: .12),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                child: Container(width: 5, color: accent),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 14, 8, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.auto_stories_outlined,
-                          color: AppTones.deep(accent),
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            heading,
-                            style: TextStyle(
-                              color: AppTones.deep(accent),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Copy verse',
-                          icon: Icon(
-                            Icons.copy_rounded,
-                            size: 20,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          onPressed: () {
-                            Clipboard.setData(
-                              ClipboardData(text: '$text\n— $citation'),
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Verse copied')),
-                            );
-                          },
-                        ),
-                        Semantics(
-                          button: true,
-                          expanded: _expanded,
-                          child: IconButton(
-                            key: const Key('verseToggle'),
-                            tooltip: _expanded
-                                ? 'Collapse verse'
-                                : 'Expand verse',
-                            onPressed: _toggle,
-                            icon: AnimatedRotation(
-                              turns: _expanded ? .5 : 0,
-                              duration: const Duration(milliseconds: 220),
-                              child: Icon(
-                                Icons.expand_more_rounded,
-                                color: AppTones.deep(accent),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              text,
-                              maxLines: _expanded ? null : 2,
-                              overflow: _expanded
-                                  ? TextOverflow.visible
-                                  : TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'serif',
-                                fontSize: 18.5,
-                                fontStyle: FontStyle.italic,
-                                height: 1.55,
-                                color: scheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              '— $citation',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: scheme.primary,
-                                fontSize: 14.5,
-                              ),
-                            ),
-                          ],
+    final items = <(IconData, String, int, int, bool)>[
+      (Icons.auto_stories_outlined, 'Word', 2, WorshipScreen.wordTab, unreadWord),
+      (Icons.volunteer_activism_outlined, 'Pray', 2, WorshipScreen.prayersTab, false),
+      (Icons.church_outlined, 'Sunday', 2, WorshipScreen.summariesTab, newSummary),
+      (Icons.spa_outlined, 'Grow', 2, WorshipScreen.growTab, newDevotional),
+      (Icons.event_outlined, 'Programs', 3, 1, false),
+      (Icons.campaign_outlined, 'News', 3, 0, false),
+      (Icons.forum_outlined, 'Testimonies', 2, WorshipScreen.testimoniesTab, false),
+      (Icons.school_outlined, 'Education', 3, 3, false),
+    ];
+    return Card(
+      child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+      child: LayoutBuilder(
+        builder: (context, box) => Wrap(
+          runSpacing: 10,
+          children: [
+            for (final (icon, label, section, tab, isNew) in items)
+              InkWell(
+                key: Key('story-$label'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onOpen(section, tab),
+                child: SizedBox(
+                  width: box.maxWidth >= 720 ? 90 : box.maxWidth / 4,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 62,
+                        height: 62,
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: isNew ? AppColors.gold : AppColors.outline, width: isNew ? 3 : 1.5)),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: isNew ? AppColors.purple : Colors.white),
+                          child: Icon(icon, color: isNew ? Colors.white : AppColors.purple, size: 25),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.open});
-
-  final void Function(int section, [int? tab]) open;
-
-  @override
-  Widget build(BuildContext context) {
-    final actions = [
-      QuickAction(
-        icon: Icons.volunteer_activism_outlined,
-        label: 'Giving',
-        accent: true,
-        onTap: () => open(1, 0),
       ),
-      QuickAction(
-        icon: Icons.library_music_outlined,
-        label: 'Songs',
-        onTap: () => open(2, 1),
-      ),
-      QuickAction(
-        icon: Icons.list_alt_outlined,
-        label: 'Service',
-        onTap: () => open(2, 0),
-      ),
-      QuickAction(
-        icon: Icons.event_outlined,
-        label: 'Programs',
-        accent: true,
-        onTap: () => open(3, 1),
-      ),
-    ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, a) in actions.indexed) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: a),
-        ],
-      ],
     );
   }
 }

@@ -37,7 +37,9 @@ void main() {
 
     expect(theme.colorScheme.primary, branding.primary);
     expect(theme.colorScheme.secondary, branding.secondary);
-    expect(theme.scaffoldBackgroundColor, branding.background);
+    // Pages are transparent over PageBackground, which uses this colour.
+    expect(AppColors.background, branding.background);
+    expect(AppColors.purple, branding.primary);
     expect(theme.colorScheme.onSurface, branding.text);
   });
 }

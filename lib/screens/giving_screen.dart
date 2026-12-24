@@ -9,7 +9,8 @@ import '../widgets/ui.dart';
 import 'home_shell.dart';
 import 'notifications_screen.dart';
 
-/// The member's own giving records: pledges, tithe, thanksgiving and contributions.
+/// The member's own pledges, and their project and event contributions. Tithe, thanksgiving, offertory and
+/// Good Samaritan giving is deliberately not shown to members, as on the website.
 class GivingScreen extends StatelessWidget {
   const GivingScreen({super.key, this.initialTab = 0});
 
@@ -19,9 +20,8 @@ class GivingScreen extends StatelessWidget {
   /// Tabs in order; `type` is the API giving type ('pledges' has its own endpoint).
   static const tabs = [
     (type: 'pledges', label: 'Pledges', icon: Icons.handshake_outlined),
-    (type: 'tithe', label: 'Tithe', icon: Icons.percent),
-    (type: 'thanksgiving', label: 'Thanksgiving', icon: Icons.celebration_outlined),
-    (type: 'contributions', label: 'Contributions', icon: Icons.savings_outlined),
+    (type: 'contributions', label: 'Projects', icon: Icons.foundation_outlined),
+    (type: 'events', label: 'Events', icon: Icons.event_available_outlined),
   ];
 
   @override
@@ -32,10 +32,9 @@ class GivingScreen extends StatelessWidget {
       child: Scaffold(
         appBar: BrandAppBar(
           leading: const MenuButton(),
-          title: 'My Giving',
+          title: 'My Pledges & Support',
           actions: const [NotificationBell()],
           tabs: [for (final t in tabs) t.label],
-          scrollableTabs: true,
         ),
         body: TabBarView(
           children: [for (final t in tabs) t.type == 'pledges' ? const _PledgesTab() : _GivingTab(type: t.type, label: t.label, icon: t.icon)],
@@ -59,45 +58,22 @@ class _GivingTab extends StatelessWidget {
       load: () => api.get('giving', {'type': type}),
       builder: (context, data) {
         final items = List<Map<String, dynamic>>.from(data['items'] as List? ?? []);
-        if (items.isEmpty) return MessageView(icon: Icons.receipt_long_outlined, message: 'No $label records yet.');
+        if (items.isEmpty) return MessageView(icon: Icons.receipt_long_outlined, message: 'You have no ${label.toLowerCase()} contributions yet.');
         return ListView(
           padding: const EdgeInsets.all(AppSpace.page),
           children: [
-            BrandPanel(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Total $label', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(ugx(data['total']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 26)),
-                        ),
-                        const SizedBox(height: 4),
-                        Opacity(opacity: .8, child: Text('${items.length} record${items.length == 1 ? '' : 's'}', style: const TextStyle(fontSize: 13.5))),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), shape: BoxShape.circle),
-                    child: Icon(icon, color: Theme.of(context).colorScheme.secondary, size: 32),
-                  ),
-                ],
-              ),
-            ),
-            const SectionTitle('History'),
             for (final item in items)
               Card(
                 child: ListTile(
                   leading: IconBadge(icon),
                   title: Text(asText(item['description'], label)),
-                  subtitle: Text([formatDate(item['date']), asText(item['payment_method']), asText(item['reference'])].where((s) => s.isNotEmpty && s != '-').join(' · ')),
+                  subtitle: Text([
+                    asText(item['kind']),
+                    formatDate(item['date']),
+                    asText(item['payment_method']),
+                    asText(item['reference']),
+                    if (item['amount_pledged'] != null) 'Pledged ${ugx(item['amount_pledged'])}',
+                  ].where((s) => s.isNotEmpty && s != '-').join(' · ')),
                   trailing: Text(ugx(item['amount']), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Theme.of(context).colorScheme.primary)),
                 ),
               ),

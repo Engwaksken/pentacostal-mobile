@@ -6,29 +6,50 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/remote_view.dart';
 import '../widgets/ui.dart';
+import 'faith_views.dart';
 import 'home_shell.dart';
 import 'notifications_screen.dart';
+import 'prayer_views.dart';
+import 'word_views.dart';
 
-/// Service program and songs.
+/// The Word for today, prayers, service summaries, lessons, testimonies, prayer requests, the service program and songs.
 class WorshipScreen extends StatelessWidget {
   const WorshipScreen({super.key, this.initialTab = 0});
 
   /// Tab to show first.
   final int initialTab;
 
+  /// Tabs in order; the indexes below are used to open one.
+  static const tabs = [
+    (label: 'Word for Today', icon: Icons.auto_stories_outlined),
+    (label: 'Prayers', icon: Icons.volunteer_activism_outlined),
+    (label: 'Service Summaries', icon: Icons.menu_book_outlined),
+    (label: 'Grow in Faith', icon: Icons.spa_outlined),
+    (label: 'Testimonies', icon: Icons.forum_outlined),
+    (label: 'Prayer Requests', icon: Icons.mark_email_unread_outlined),
+    (label: 'Service Program', icon: Icons.list_alt_outlined),
+    (label: 'Songs', icon: Icons.library_music_outlined),
+  ];
+  static const wordTab = 0;
+  static const prayersTab = 1;
+  static const summariesTab = 2;
+  static const growTab = 3;
+  static const testimoniesTab = 4;
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
-      initialIndex: initialTab.clamp(0, 2 - 1),
+      length: tabs.length,
+      initialIndex: initialTab.clamp(0, tabs.length - 1),
       child: Scaffold(
-        appBar: const BrandAppBar(
-          leading: MenuButton(),
-          title: 'Worship',
-          actions: [NotificationBell()],
-          tabs: ['Service Program', 'Songs'],
+        appBar: BrandAppBar(
+          leading: const MenuButton(),
+          title: 'Word of God',
+          actions: const [NotificationBell()],
+          tabs: [for (final t in tabs) t.label],
+          scrollableTabs: true,
         ),
-        body: const TabBarView(children: [OrderOfServiceView(), HymnsView()]),
+        body: const TabBarView(children: [DailyWordView(), PrayersView(), ServiceSummariesView(), GrowView(), FellowshipView(testimonies: true), FellowshipView(testimonies: false), OrderOfServiceView(), HymnsView()]),
       ),
     );
   }

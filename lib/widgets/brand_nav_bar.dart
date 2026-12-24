@@ -84,6 +84,7 @@ class BrandNavBar extends StatelessWidget {
                     for (final (i, item) in items.indexed)
                       Expanded(
                         child: _Destination(
+                          key: Key('nav-${item.label.toLowerCase()}'),
                           item: item,
                           selected: i == selectedIndex,
                           raised: i == centerIndex,
@@ -110,6 +111,7 @@ class BrandNavBar extends StatelessWidget {
 
 class _Destination extends StatelessWidget {
   const _Destination({
+    super.key,
     required this.item,
     required this.selected,
     required this.raised,

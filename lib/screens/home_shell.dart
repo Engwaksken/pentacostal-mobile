@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/brand_nav_bar.dart';
+import '../widgets/prayer_reminder.dart';
 import '../widgets/ui.dart';
 import 'church_screen.dart';
 import 'dashboard_screen.dart';
@@ -35,11 +36,11 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   final _initialTabs = <int, int>{};
   final _versions = <int, int>{};
 
-  /// Bottom bar destinations; the index is the section number used by [_open]. Worship (2) is the raised center button.
+  /// Bottom bar destinations; the index is the section number used by [_open]. The Word (2) is the raised center button.
   static const _destinations = [
     BrandNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'),
-    BrandNavItem(icon: Icons.volunteer_activism_outlined, selectedIcon: Icons.volunteer_activism, label: 'Giving'),
-    BrandNavItem(icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book, label: 'Worship'),
+    BrandNavItem(icon: Icons.handshake_outlined, selectedIcon: Icons.handshake, label: 'Pledges'),
+    BrandNavItem(icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book, label: 'Word'),
     BrandNavItem(icon: Icons.campaign_outlined, selectedIcon: Icons.campaign, label: 'Church'),
     BrandNavItem(icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profile'),
   ];
@@ -78,7 +79,8 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     _scaffold.currentState?.closeDrawer();
     if (i != _index) _fade.forward(from: 0);
     setState(() {
-      if (tab != null && (_initialTabs[i] ?? 0) != tab) {
+      // Rebuilt every time, since the member may have swiped to another tab since it was opened.
+      if (tab != null) {
         _initialTabs[i] = tab;
         _versions[i] = (_versions[i] ?? 0) + 1;
       }
@@ -96,22 +98,24 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     // Android back from another tab returns to Home before leaving the app.
-    return PopScope(
-      canPop: _index == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(0);
-      },
-      child: Scaffold(
-        key: _scaffold,
-        drawer: _Menu(open: _open, run: _run, selected: _index),
-        body: FadeTransition(
-          opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOut),
-          child: IndexedStack(
-            index: _index,
-            children: [for (var i = 0; i < _destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink()],
+    return PrayerReminder(
+      child: PopScope(
+        canPop: _index == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _select(0);
+        },
+        child: Scaffold(
+          key: _scaffold,
+          drawer: _Menu(open: _open, run: _run, selected: _index),
+          body: FadeTransition(
+            opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOut),
+            child: IndexedStack(
+              index: _index,
+              children: [for (var i = 0; i < _destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink()],
+            ),
           ),
+          bottomNavigationBar: BrandNavBar(items: _destinations, selectedIndex: _index, onSelected: _select, centerIndex: 2),
         ),
-        bottomNavigationBar: BrandNavBar(items: _destinations, selectedIndex: _index, onSelected: _select, centerIndex: 2),
       ),
     );
   }
@@ -176,11 +180,10 @@ class _Menu extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           item(Icons.home_outlined, 'Home', 0),
-          heading('Giving'),
+          heading('Word of God'),
+          for (final (i, t) in WorshipScreen.tabs.indexed) item(t.icon, t.label, 2, i),
+          heading('My pledges & support'),
           for (final (i, t) in GivingScreen.tabs.indexed) item(t.icon, t.label, 1, i),
-          heading('Worship'),
-          item(Icons.list_alt_outlined, 'Service Program', 2, 0),
-          item(Icons.library_music_outlined, 'Songs', 2, 1),
           heading('Church'),
           item(Icons.campaign_outlined, 'Announcements', 3, 0),
           item(Icons.event_outlined, 'Programs', 3, 1),

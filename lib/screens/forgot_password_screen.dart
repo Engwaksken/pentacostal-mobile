@@ -61,7 +61,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _sendCode() async {
     if (_identifier.text.trim().isEmpty) {
-      setState(() => _error = 'Enter your membership number.');
+      setState(() => _error = 'Enter your member number or pledge number.');
       return;
     }
     await _run(() async {
@@ -110,7 +110,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(
-                  'Enter your membership number. We will send a 6-digit code to the phone number '
+                  'Enter your member number or pledge number. We will send a 6-digit code to the phone number '
                   'and email the church has for you.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
@@ -124,8 +124,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _codeSent ? null : _sendCode(),
               decoration: const InputDecoration(
-                labelText: 'Membership number',
-                hintText: 'e.g. RCOU-2026-0001',
+                labelText: 'Member no or pledge no',
                 prefixIcon: Icon(Icons.badge_outlined),
               ),
             ),
