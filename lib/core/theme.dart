@@ -308,3 +308,9 @@ ThemeData buildAppTheme([ChurchBranding branding = const ChurchBranding()]) {
     ),
   );
 }
+
+/// The lower button of the sign-in and password pages.
+final authButtonStyle = ButtonStyle(
+  minimumSize: WidgetStateProperty.all(const Size(64, 42)),
+  padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 20)),
+);

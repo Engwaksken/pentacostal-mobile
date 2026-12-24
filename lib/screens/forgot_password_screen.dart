@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/api_client.dart';
 import '../core/format.dart';
 import '../core/session.dart';
+import '../core/theme.dart';
 import '../widgets/ui.dart';
 import 'login_screen.dart' show FormAlert;
 import 'profile_screen.dart' show validateNewPassword;
@@ -132,6 +133,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             if (!_codeSent) ...[
               const SizedBox(height: 8),
               FilledButton(
+                style: authButtonStyle,
                 key: const Key('sendCode'),
                 onPressed: _busy ? null : _sendCode,
                 child: Text(_busy ? 'Sending…' : 'Send code'),
@@ -176,12 +178,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               const SizedBox(height: 24),
               FilledButton(
+                style: authButtonStyle,
                 key: const Key('resetPassword'),
                 onPressed: _busy ? null : _reset,
                 child: Text(_busy ? 'Saving…' : 'Reset password'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
+                style: authButtonStyle,
                 onPressed: _busy ? null : _sendCode,
                 child: const Text('Send a new code'),
               ),
