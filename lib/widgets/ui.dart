@@ -434,7 +434,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Shows the church logo before the title.
   final bool showLogo;
 
-  static const _tabsHeight = 64.0;
+  static const _tabsHeight = 58.0;
 
   @override
   Size get preferredSize =>
@@ -518,71 +518,104 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
           : PreferredSize(
               preferredSize: const Size.fromHeight(_tabsHeight),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                child: _HeaderTabs(
-                  labels: tabs,
-                  scrollable: scrollableTabs,
-                  foreground: fg,
-                ),
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _HeaderTabs(labels: tabs, scrollable: scrollableTabs),
               ),
             ),
     );
   }
 }
 
-/// Tabs in a white rounded ring that stands out on the brand gradient; the open tab is filled.
+/// Tabs on the brand gradient, each on its own white background; the open tab is filled with
+/// the church's accent color.
 class _HeaderTabs extends StatelessWidget {
-  const _HeaderTabs({
-    required this.labels,
-    required this.scrollable,
-    required this.foreground,
-  });
+  const _HeaderTabs({required this.labels, required this.scrollable});
 
   final List<String> labels;
   final bool scrollable;
-  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(color: Colors.white.withValues(alpha: .3), spreadRadius: 3),
-        ],
-      ),
-      // Keeps the ink of a pressed tab above the white ring.
-      child: Material(
-        type: MaterialType.transparency,
-        child: TabBar(
-          isScrollable: scrollable,
-          tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
-          dividerHeight: 0,
-          indicatorSize: TabBarIndicatorSize.tab,
-          indicator: BoxDecoration(
-            color: primary,
-            borderRadius: BorderRadius.circular(11),
+    final accent = Theme.of(context).colorScheme.secondary;
+    return TabBar(
+      isScrollable: scrollable,
+      tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      dividerHeight: 0,
+      indicator: const BoxDecoration(),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      splashFactory: NoSplash.splashFactory,
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      tabs: [
+        for (final (i, l) in labels.indexed)
+          Tab(
+            height: 48,
+            child: _PillTab(
+              label: l,
+              index: i,
+              fill: accent,
+              onFill: AppTones.on(accent),
+              border: Colors.white,
+              scrollable: scrollable,
+            ),
           ),
-          labelColor: foreground,
-          unselectedLabelColor: Theme.of(context).colorScheme.onSurface,
-          labelStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
+      ],
+    );
+  }
+}
+
+/// One tab on its own rounded background; fills with [fill] as its page comes into view.
+class _PillTab extends StatelessWidget {
+  const _PillTab({
+    required this.label,
+    required this.index,
+    required this.fill,
+    required this.onFill,
+    required this.border,
+    required this.scrollable,
+  });
+
+  final String label;
+  final int index;
+  final Color fill, onFill, border;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    final position = DefaultTabController.of(context).animation!;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return AnimatedBuilder(
+      animation: position,
+      builder: (context, _) {
+        final open = (1 - (position.value - index).abs()).clamp(0.0, 1.0);
+        return Container(
+          height: 40,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: scrollable ? 15 : 6),
+          decoration: BoxDecoration(
+            color: Color.lerp(Colors.white, fill, open),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: Color.lerp(border, fill, open)!),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .1),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
           ),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Color.lerp(ink, onFill, open),
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          labelPadding: const EdgeInsets.symmetric(horizontal: 14),
-          splashBorderRadius: BorderRadius.circular(11),
-          overlayColor: WidgetStatePropertyAll(primary.withValues(alpha: .08)),
-          tabs: [for (final l in labels) Tab(text: l, height: 40)],
-        ),
-      ),
+        );
+      },
     );
   }
 }
