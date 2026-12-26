@@ -434,7 +434,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Shows the church logo before the title.
   final bool showLogo;
 
-  static const _tabsHeight = 58.0;
+  static const _tabsHeight = 64.0;
 
   @override
   Size get preferredSize =>
@@ -518,7 +518,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
           : PreferredSize(
               preferredSize: const Size.fromHeight(_tabsHeight),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                 child: _HeaderTabs(
                   labels: tabs,
                   scrollable: scrollableTabs,
@@ -530,7 +530,7 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Segmented, pill-style tabs that sit on the brand gradient.
+/// Tabs in a white rounded ring that stands out on the brand gradient; the open tab is filled.
 class _HeaderTabs extends StatelessWidget {
   const _HeaderTabs({
     required this.labels,
@@ -545,44 +545,43 @@ class _HeaderTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-    final selectedText =
-        ThemeData.estimateBrightnessForColor(primary) == Brightness.dark
-        ? primary
-        : AppTones.deep(primary);
     return Container(
-      height: 44,
-      padding: const EdgeInsets.all(3),
+      height: 48,
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: foreground.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(color: Colors.white.withValues(alpha: .3), spreadRadius: 3),
+        ],
       ),
-      child: TabBar(
-        isScrollable: scrollable,
-        tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
-        dividerHeight: 0,
-        indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(11),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .12),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+      // Keeps the ink of a pressed tab above the white ring.
+      child: Material(
+        type: MaterialType.transparency,
+        child: TabBar(
+          isScrollable: scrollable,
+          tabAlignment: scrollable ? TabAlignment.start : TabAlignment.fill,
+          dividerHeight: 0,
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicator: BoxDecoration(
+            color: primary,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          labelColor: foreground,
+          unselectedLabelColor: Theme.of(context).colorScheme.onSurface,
+          labelStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+          splashBorderRadius: BorderRadius.circular(11),
+          overlayColor: WidgetStatePropertyAll(primary.withValues(alpha: .08)),
+          tabs: [for (final l in labels) Tab(text: l, height: 40)],
         ),
-        labelColor: selectedText,
-        unselectedLabelColor: foreground.withValues(alpha: .88),
-        labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-        ),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 14),
-        splashBorderRadius: BorderRadius.circular(11),
-        overlayColor: WidgetStatePropertyAll(foreground.withValues(alpha: .08)),
-        tabs: [for (final l in labels) Tab(text: l, height: 38)],
       ),
     );
   }
