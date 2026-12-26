@@ -11,6 +11,7 @@ import 'church_screen.dart';
 import 'dashboard_screen.dart';
 import 'edit_profile_screen.dart';
 import 'giving_screen.dart';
+import 'notes_screen.dart';
 import 'notification_settings_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
@@ -182,6 +183,11 @@ class _Menu extends StatelessWidget {
           item(Icons.home_outlined, 'Home', 0),
           heading('Word of God'),
           for (final (i, t) in WorshipScreen.tabs.indexed) item(t.icon, t.label, 2, i),
+          tile(ListTile(
+            leading: const Icon(Icons.edit_note),
+            title: const Text('My Notes'),
+            onTap: () => run((context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotesScreen()))),
+          )),
           heading('My pledges & support'),
           for (final (i, t) in GivingScreen.tabs.indexed) item(t.icon, t.label, 1, i),
           heading('Church'),

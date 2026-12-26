@@ -9,6 +9,7 @@ import '../widgets/remote_view.dart';
 import '../widgets/ui.dart';
 import 'faith_views.dart';
 import 'home_shell.dart';
+import 'notes_screen.dart';
 import 'notifications_screen.dart';
 import 'prayer_views.dart';
 import 'word_views.dart';
@@ -295,7 +296,9 @@ class _Stories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <(IconData, String, int, int, bool)>[
+    final isMember = context.watch<Session>().account.isMember;
+    // Null opens the member's notes.
+    final items = <(IconData, String, int?, int, bool)>[
       (Icons.auto_stories_outlined, 'Word', 2, WorshipScreen.wordTab, unreadWord),
       (Icons.volunteer_activism_outlined, 'Pray', 2, WorshipScreen.prayersTab, false),
       (Icons.church_outlined, 'Sunday', 2, WorshipScreen.summariesTab, newSummary),
@@ -303,7 +306,7 @@ class _Stories extends StatelessWidget {
       (Icons.event_outlined, 'Programs', 3, 1, false),
       (Icons.campaign_outlined, 'News', 3, 0, false),
       (Icons.forum_outlined, 'Testimonies', 2, WorshipScreen.testimoniesTab, false),
-      (Icons.school_outlined, 'Education', 3, 3, false),
+      if (isMember) (Icons.edit_note, 'Notes', null, 0, false) else (Icons.school_outlined, 'Education', 3, 3, false),
     ];
     return Card(
       child: Padding(
@@ -316,7 +319,7 @@ class _Stories extends StatelessWidget {
               InkWell(
                 key: Key('story-$label'),
                 borderRadius: BorderRadius.circular(16),
-                onTap: () => onOpen(section, tab),
+                onTap: () => section == null ? Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const NotesScreen())) : onOpen(section, tab),
                 child: SizedBox(
                   width: box.maxWidth >= 720 ? 90 : box.maxWidth / 4,
                   child: Column(
