@@ -227,7 +227,7 @@ class Session extends ChangeNotifier {
     }
   }
 
-  /// Checks the token in use with the server and opens the app.
+  /// Checks the token in use with the server and opens the app. Offline, the profile saved on the phone is used.
   Future<void> _resume() async {
     try {
       _apply(await api.get('me'));
@@ -242,7 +242,7 @@ class Session extends ChangeNotifier {
       if (e.isUnauthorized) {
         await _forget();
       } else {
-        // Offline or server trouble: stay signed in and let screens retry.
+        // Offline or server trouble with no saved profile: stay signed in and let screens retry.
         _set(SessionStatus.signedIn);
       }
     } catch (e) {
@@ -296,7 +296,12 @@ class Session extends ChangeNotifier {
       // Stay signed in for this launch even if the device cannot save the token.
       debugPrint('Could not save the sign-in: $e');
     }
+    // Nothing saved for an earlier user may be shown to this one.
+    await api.offline?.clear();
     _apply(data);
+    if (!account.mustChangePassword) {
+      await api.saveProfile({'member': data['member'], 'account': data['account'], 'church': data['church']});
+    }
     confirmPhone = data['confirm_phone'] == true;
     notice = null;
     if (!account.mustChangePassword) _startingPassword = null;
@@ -355,6 +360,7 @@ class Session extends ChangeNotifier {
       fingerprintOn = false;
       member = const {};
       account = const Account({});
+      await api.offline?.clear();
       _set(SessionStatus.signedOut);
       return;
     }
@@ -379,6 +385,7 @@ class Session extends ChangeNotifier {
     member = const {};
     account = const Account({});
     await _clearStore();
+    await api.offline?.clear();
     _set(SessionStatus.signedOut);
   }
 

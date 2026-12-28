@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api_client.dart';
+import '../core/format.dart';
 import 'ui.dart' show SkeletonList;
 
 /// Loads data from the API and shows it, with a spinner, an error with Retry, and pull-to-refresh.
@@ -57,13 +58,15 @@ class RemoteViewState extends State<RemoteView> {
         action: FilledButton.icon(onPressed: reload, icon: const Icon(Icons.refresh), label: const Text('Retry')),
       );
     }
+    final savedAt = _data![ApiClient.savedAtKey];
+    final notice = _error ?? (savedAt == null ? null : 'You are offline or the church server cannot be reached. Showing what was saved on ${formatDate(savedAt, 'd MMM y, HH:mm')}.');
     return RefreshIndicator(
       onRefresh: reload,
       child: Column(
         children: [
-          if (_error != null)
+          if (notice != null)
             MaterialBanner(
-              content: Text(_error!),
+              content: Text(notice),
               actions: [TextButton(onPressed: reload, child: const Text('Retry'))],
             ),
           Expanded(child: widget.builder(context, _data!)),
