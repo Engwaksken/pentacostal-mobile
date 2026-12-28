@@ -22,7 +22,10 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final api = ApiClient(baseUrl: AppConfig.apiBaseUrl, offline: FileOfflineStore());
   final session = Session(api: api, store: SecureTokenStore(), fingerprint: DeviceFingerprint())
-    ..onSignedIn = () => Push.start(api);
+    ..onSignedIn = () {
+      Push.start(api);
+      api.saveSongs();
+    };
   session.loadBranding();
   Push.onOpened = () => _navigator.currentState?.push(
     MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
