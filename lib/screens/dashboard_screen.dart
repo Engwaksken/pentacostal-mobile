@@ -135,15 +135,17 @@ class DashboardScreen extends StatelessWidget {
                         announcement: a,
                         onTap: () => onOpenTab(3, 0),
                       ),
-                    SectionTitle(
-                      'My pledges',
-                      actionLabel: 'View',
-                      onAction: () => onOpenTab(1, 0),
-                    ),
-                    _PledgeSummary(
-                      pledges: pledges,
-                      onTap: () => onOpenTab(1, 0),
-                    ),
+                    if (session.account.isMember) ...[
+                      SectionTitle(
+                        'My pledges',
+                        actionLabel: 'View',
+                        onAction: () => onOpenTab(1, 0),
+                      ),
+                      _PledgeSummary(
+                        pledges: pledges,
+                        onTap: () => onOpenTab(1, 0),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -174,8 +176,10 @@ class _Header extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final fg = AppTones.on(scheme.primary);
     final now = DateTime.now();
-    final firstName = asText(member['full_name'], 'Member').split(' ').first;
-    final role = context.watch<Session>().account.role;
+    final session = context.watch<Session>();
+    final firstName = asText(member['full_name'], session.displayName).split(' ').first;
+    final account = session.account;
+    final role = account.role;
     Widget tag(IconData icon, String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -252,10 +256,11 @@ class _Header extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      tag(
-                        Icons.badge_outlined,
-                        'Member No: ${asText(member['member_no'], '-')}',
-                      ),
+                      if (account.isMember)
+                        tag(
+                          Icons.badge_outlined,
+                          'Member No: ${asText(member['member_no'], '-')}',
+                        ),
                       if (role.isNotEmpty && role.toLowerCase() != 'member')
                         tag(Icons.verified_user_outlined, role),
                       if (asText(member['pledge_no']).isNotEmpty)

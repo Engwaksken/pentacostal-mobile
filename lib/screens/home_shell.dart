@@ -46,6 +46,12 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     BrandNavItem(icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Profile'),
   ];
 
+  /// Section numbers an account can open: pledges (1) belong to a member record, so other users do not get them.
+  static List<int> _sectionsFor(Account account) => [
+        for (var i = 0; i < _destinations.length; i++)
+          if (i != 1 || account.isMember) i,
+      ];
+
   /// Fades the page in when the tab changes.
   late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 220), value: 1);
 
@@ -98,6 +104,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    final sections = _sectionsFor(context.watch<Session>().account);
     // Android back from another tab returns to Home before leaving the app.
     return PrayerReminder(
       child: PopScope(
@@ -115,7 +122,13 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
               children: [for (var i = 0; i < _destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink()],
             ),
           ),
-          bottomNavigationBar: BrandNavBar(items: _destinations, selectedIndex: _index, onSelected: _select, centerIndex: 2),
+          bottomNavigationBar: BrandNavBar(
+            items: [for (final i in sections) _destinations[i]],
+            selectedIndex: sections.indexOf(_index),
+            onSelected: (i) => _select(sections[i]),
+            // With an even number of tabs there is no middle one to raise.
+            centerIndex: sections.length.isOdd ? sections.indexOf(2) : null,
+          ),
         ),
       ),
     );
@@ -141,8 +154,10 @@ class _Menu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final m = context.watch<Session>().member;
-    final name = asText(m['full_name'], 'Member');
+    final session = context.watch<Session>();
+    final account = session.account;
+    final m = session.member;
+    final name = session.displayName;
     final photo = asText(m['photo_url']);
     final scheme = Theme.of(context).colorScheme;
     final onBrand = AppTones.on(scheme.primary);
@@ -175,7 +190,11 @@ class _Menu extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(name, style: TextStyle(color: onBrand, fontWeight: FontWeight.w700, fontSize: 18)),
                 const SizedBox(height: 2),
-                Text('Member No. ${asText(m['member_no'])}', style: TextStyle(color: onBrand.withValues(alpha: .85), fontSize: 13.5)),
+                if (account.isMember || account.role.isNotEmpty)
+                  Text(
+                    account.isMember ? 'Member No. ${asText(m['member_no'])}' : account.role,
+                    style: TextStyle(color: onBrand.withValues(alpha: .85), fontSize: 13.5),
+                  ),
               ],
             ),
           ),
@@ -183,6 +202,7 @@ class _Menu extends StatelessWidget {
           item(Icons.home_outlined, 'Home', 0),
           heading('Word of God'),
           for (final (i, t) in WorshipScreen.tabs.indexed) item(t.icon, t.label, 2, i),
+          if (account.isMember) ...[
           tile(ListTile(
             leading: const Icon(Icons.edit_note),
             title: const Text('My Notes'),
@@ -190,12 +210,14 @@ class _Menu extends StatelessWidget {
           )),
           heading('My pledges & support'),
           for (final (i, t) in GivingScreen.tabs.indexed) item(t.icon, t.label, 1, i),
+          ],
           heading('Church'),
           item(Icons.campaign_outlined, 'Announcements', 3, 0),
           item(Icons.event_outlined, 'Programs', 3, 1),
           item(Icons.health_and_safety_outlined, 'Health Tips', 3, 2),
           item(Icons.school_outlined, 'Education Tips', 3, 3),
           const Padding(padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10), child: Divider()),
+          if (account.isMember) ...[
           tile(ListTile(
             leading: const Icon(Icons.notifications_outlined),
             title: const Text('Notifications'),
@@ -206,8 +228,9 @@ class _Menu extends StatelessWidget {
             title: const Text('Notification settings'),
             onTap: () => run((context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()))),
           )),
+          ],
           item(Icons.person_outline, 'My Profile', 4),
-          tile(ListTile(
+          if (account.isMember) tile(ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: const Text('Edit profile'),
             onTap: () => run((context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()))),

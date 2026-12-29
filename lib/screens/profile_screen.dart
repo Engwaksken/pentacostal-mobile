@@ -23,7 +23,7 @@ Future<void> confirmSignOut(BuildContext context, Session session) async {
       title: const Text('Sign out?'),
       content: Text(session.fingerprintOn
           ? 'You can sign in again with your fingerprint. This phone will still get church notifications. To sign out fully, turn off fingerprint sign-in on your profile first.'
-          : 'You will need your membership number and password to sign in again.'),
+          : 'You will need your sign-in details and password to sign in again.'),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
@@ -39,7 +39,8 @@ Future<void> confirmSignOut(BuildContext context, Session session) async {
   if (ok == true) await session.signOut();
 }
 
-/// Member details, profile photo, edit profile, change password and sign out.
+/// Member details, profile photo and edit profile (members) or account details (other users), change password
+/// and sign out.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -144,10 +145,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         load: _load,
         builder: (context, data) {
           final m = asMap(data['member']);
-          final name = asText(m['full_name'], 'Member');
+          final account = context.watch<Session>().account;
+          final isMember = account.isMember;
+          final name = asText(m['full_name'], account.fullName.isEmpty ? 'Member' : account.fullName);
           final photo = asText(m['photo_url']);
           final scheme = Theme.of(context).colorScheme;
           final rows = {
+            if (!isMember) ('Username', Icons.alternate_email): account.username,
+            if (!isMember) ('Role', Icons.admin_panel_settings_outlined): account.role,
             ('Membership No', Icons.badge_outlined): m['member_no'],
             ('Pledge No', Icons.handshake_outlined): m['pledge_no'],
             ('Service attended', Icons.church_outlined): m['service_attended'],
@@ -180,34 +185,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             photoUrl: photo,
                             radius: 46,
                           ),
-                          Positioned(
-                            right: -8,
-                            bottom: -8,
-                            child: IconButton.filled(
-                              key: const Key('changePhoto'),
-                              tooltip: 'Change photo',
-                              style: IconButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: scheme.primary,
-                                disabledBackgroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: scheme.primary,
-                                  width: 2,
+                          if (isMember)
+                            Positioned(
+                              right: -8,
+                              bottom: -8,
+                              child: IconButton.filled(
+                                key: const Key('changePhoto'),
+                                tooltip: 'Change photo',
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: scheme.primary,
+                                  disabledBackgroundColor: Colors.white,
+                                  side: BorderSide(
+                                    color: scheme.primary,
+                                    width: 2,
+                                  ),
                                 ),
+                                onPressed: _uploading ? null : _changePhoto,
+                                icon: _uploading
+                                    ? SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: scheme.primary,
+                                        ),
+                                      )
+                                    : const Icon(Icons.photo_camera, size: 20),
                               ),
-                              onPressed: _uploading ? null : _changePhoto,
-                              icon: _uploading
-                                  ? SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: scheme.primary,
-                                      ),
-                                    )
-                                  : const Icon(Icons.photo_camera, size: 20),
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -232,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 if (rows.isNotEmpty) ...[
-                  const SectionTitle('My details'),
+                  SectionTitle(isMember ? 'My details' : 'My account'),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -252,7 +258,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
                   child: Text(
-                    'To correct your name, membership number or department, please contact the church office.',
+                    isMember
+                        ? 'To correct your name, membership number or department, please contact the church office.'
+                        : 'Your name, email and role are managed on the church website by an administrator.',
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
                       fontSize: 13,
@@ -263,15 +271,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Card(
                   child: Column(
                     children: [
-                      ListTile(
-                        key: const Key('editProfile'),
-                        leading: const IconBadge(Icons.edit_outlined, size: 40),
-                        title: const Text('Edit profile'),
-                        subtitle: const Text('Phone, email and service'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: _editProfile,
-                      ),
-                      const Divider(indent: 16, endIndent: 16),
+                      if (isMember) ...[
+                        ListTile(
+                          key: const Key('editProfile'),
+                          leading: const IconBadge(Icons.edit_outlined, size: 40),
+                          title: const Text('Edit profile'),
+                          subtitle: const Text('Phone, email and service'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _editProfile,
+                        ),
+                        const Divider(indent: 16, endIndent: 16),
+                      ],
                       const FingerprintTile(),
                       ListTile(
                         leading: const IconBadge(Icons.lock_reset, size: 40),
@@ -284,23 +294,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                       ),
-                      const Divider(indent: 16, endIndent: 16),
-                      ListTile(
-                        key: const Key('openNotificationSettings'),
-                        leading: const IconBadge(
-                          Icons.notifications_outlined,
-                          size: 40,
-                        ),
-                        title: const Text('Notification settings'),
-                        subtitle: const Text('Push, email and SMS'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const NotificationSettingsScreen(),
+                      if (isMember) ...[
+                        const Divider(indent: 16, endIndent: 16),
+                        ListTile(
+                          key: const Key('openNotificationSettings'),
+                          leading: const IconBadge(
+                            Icons.notifications_outlined,
+                            size: 40,
+                          ),
+                          title: const Text('Notification settings'),
+                          subtitle: const Text('Push, email and SMS'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationSettingsScreen(),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -438,7 +450,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Your new password also applies to the church member website. Other devices will be signed out.',
+              'Your new password also applies to the church website. Other devices will be signed out.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
