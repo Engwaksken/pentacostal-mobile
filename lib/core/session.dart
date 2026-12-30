@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api_client.dart';
@@ -91,6 +92,10 @@ class Session extends ChangeNotifier {
   /// Name, logo and colours from the website's site settings.
   ChurchBranding branding = const ChurchBranding();
 
+  /// The background picture uploaded on the website, once it is on the phone; null for the standard graphics.
+  ImageProvider? background;
+  String _backgroundUrl = '';
+
   /// The starting password just typed, needed to replace it. Kept in memory only.
   String? _startingPassword;
 
@@ -116,9 +121,22 @@ class Session extends ChangeNotifier {
       final church = asMap(data['church']);
       branding = ChurchBranding.fromJson(church);
       notifyListeners();
+      await _loadBackground(branding.backgroundUrl);
     } on ApiException catch (e) {
       debugPrint('Could not load church branding: ${e.message}');
     }
+  }
+
+  Future<void> _loadBackground(String url) async {
+    if (url == _backgroundUrl) return;
+    final bytes = url.isEmpty ? null : await api.picture(url);
+    if (url.isNotEmpty && bytes == null) return;
+    _backgroundUrl = url;
+    // Decoded no larger than a phone screen needs, whatever size was uploaded.
+    background = bytes == null
+        ? null
+        : ResizeImage(MemoryImage(bytes), width: 2400, height: 2400, policy: ResizeImagePolicy.fit);
+    notifyListeners();
   }
 
   /// Restores a saved sign-in, checking with the server that it is still valid.

@@ -58,7 +58,7 @@ class MemberApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           navigatorKey: _navigator,
           scaffoldMessengerKey: _messenger,
-          theme: buildAppTheme(session.branding),
+          theme: buildAppTheme(session.branding, session.background),
           home: const _Root(),
         ),
       ),

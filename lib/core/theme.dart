@@ -63,7 +63,7 @@ class AppTones {
   static Color deep(Color color) => Color.lerp(color, Colors.black, .55)!;
 }
 
-ThemeData buildAppTheme([ChurchBranding branding = const ChurchBranding()]) {
+ThemeData buildAppTheme([ChurchBranding branding = const ChurchBranding(), ImageProvider? background]) {
   AppColors._brand = branding;
   final primary = branding.primary;
   final secondary = branding.secondary;
@@ -108,6 +108,7 @@ ThemeData buildAppTheme([ChurchBranding branding = const ChurchBranding()]) {
   const buttonSize = Size(64, 52);
 
   return base.copyWith(
+    extensions: [BackgroundPicture(background, branding.backgroundFade)],
     // The colour and graphics come from PageBackground, behind every page.
     scaffoldBackgroundColor: Colors.transparent,
     pageTransitionsTheme: BackgroundPageTransitions.theme,

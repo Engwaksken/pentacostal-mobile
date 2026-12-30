@@ -156,7 +156,7 @@ http.Response fakeApi(http.Request request, {bool expireToken = false}) {
             // The real server is PHP, which sends an empty array as [] rather than {}.
             : <Object>[],
         'announcements': [
-          {'id': 1, 'title': 'Harvest Sunday', 'message': 'Bring your harvest gifts', 'priority': 'Important'},
+          {'id': 1, 'title': 'Revival Sunday', 'message': 'Come and bring a friend', 'priority': 'Important'},
         ],
         'programs': <Object>[],
       }),
@@ -277,7 +277,7 @@ http.Response fakeApi(http.Request request, {bool expireToken = false}) {
       }(),
     'pledge_options' => json(200, {
         'success': true,
-        'types': ['Annual', 'Project', 'Harvest Items', 'Event', 'Other'],
+        'types': ['Annual', 'Project', 'Event', 'Other'],
         'types_ready': true,
         'statuses': ['Pending', 'Partial', 'Fulfilled', 'Cancelled'],
         'years': [2026, 2025],
@@ -442,8 +442,8 @@ void main() {
     expect(find.textContaining(', Mary'), findsOneWidget);
     expect(find.text('This is the day which the LORD hath made.'), findsOneWidget);
     expect(find.text('My work'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Harvest Sunday'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Harvest Sunday'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Revival Sunday'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Revival Sunday'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('UGX 200,000'), 200, scrollable: find.byType(Scrollable).first);
   });
 
@@ -543,7 +543,7 @@ void main() {
     expect(find.textContaining('Member No'), findsNothing);
     expect(find.byKey(const Key('notificationBell')), findsNothing);
     expect(find.byKey(const Key('nav-pledges')), findsNothing);
-    await tester.scrollUntilVisible(find.text('Harvest Sunday'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Revival Sunday'), 200, scrollable: find.byType(Scrollable).first);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(find.text('My pledges'), findsNothing);

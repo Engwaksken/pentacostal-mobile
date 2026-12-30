@@ -8,6 +8,8 @@ class ChurchBranding {
     this.name = 'Pentecostal Church',
     this.subtitle = '',
     this.logoUrl = '',
+    this.backgroundUrl = '',
+    this.backgroundFade = .75,
     this.primary = const Color(0xFF4A1E8F),
     this.secondary = const Color(0xFFD4A017),
     this.background = const Color(0xFFF3F2F8),
@@ -17,6 +19,12 @@ class ChurchBranding {
   final String name;
   final String subtitle;
   final String logoUrl;
+
+  /// The background picture uploaded for the app; empty for the standard graphics.
+  final String backgroundUrl;
+
+  /// How much of the background colour covers that picture, from 0 (none) to 1.
+  final double backgroundFade;
   final Color primary;
   final Color secondary;
   final Color background;
@@ -28,6 +36,8 @@ class ChurchBranding {
       name: _string(json['name'], 'Pentecostal Church'),
       subtitle: _string(json['subtitle']),
       logoUrl: _string(json['logo_url']),
+      backgroundUrl: _string(json['background_url']),
+      backgroundFade: switch (json['background_fade']) { final num n => (n / 100).clamp(0, 1).toDouble(), _ => .75 },
       primary: _color(colors['primary'], const Color(0xFF4A1E8F)),
       secondary: _color(colors['secondary'], const Color(0xFFD4A017)),
       background: _color(colors['background'], const Color(0xFFF3F2F8)),
