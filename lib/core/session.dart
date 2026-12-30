@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -94,7 +96,7 @@ class Session extends ChangeNotifier {
 
   /// The background picture uploaded on the website, once it is on the phone; null for the standard graphics.
   ImageProvider? background;
-  String _backgroundUrl = '';
+  String? _backgroundUrl;
 
   /// The starting password just typed, needed to replace it. Kept in memory only.
   String? _startingPassword;
@@ -318,6 +320,9 @@ class Session extends ChangeNotifier {
     }
     // Nothing saved for an earlier user may be shown to this one.
     await api.offline?.clear();
+    // That removed the background picture too: keep it on the phone again.
+    _backgroundUrl = null;
+    unawaited(loadBranding());
     _apply(data);
     if (!account.mustChangePassword) {
       await api.saveProfile({'member': data['member'], 'account': data['account'], 'church': data['church']});

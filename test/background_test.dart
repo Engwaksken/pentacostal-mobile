@@ -58,6 +58,9 @@ void main() {
               downloads++;
               return http.Response.bytes(picture, 200);
             }
+            if (request.url.queryParameters['action'] == 'login') {
+              return http.Response(jsonEncode({'success': true, 'token': 't', 'member': {}, 'account': {}}), 200);
+            }
             return http.Response(jsonEncode({'success': true, 'church': {'background_url': url, 'background_fade': 50}}), 200);
           }),
         ),
@@ -83,6 +86,19 @@ void main() {
     url = '';
     await offline.loadBranding();
     expect(offline.background, isNull);
+  });
+
+  test('signing in keeps the background on the phone for offline', () async {
+    final church = session();
+    await church.loadBranding();
+    await church.signIn('M1', 'secret');
+    await pumpEventQueue();
+    expect(church.background, isNotNull);
+
+    online = false;
+    final offline = session();
+    await offline.loadBranding();
+    expect(offline.background, isNotNull);
   });
 
   for (final broken in [false, true]) {
