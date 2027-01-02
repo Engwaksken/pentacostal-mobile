@@ -18,8 +18,8 @@ registration: an administrator creates the login on the website.
   today's prayer and devotional, the latest service summary, announcements, upcoming programs and their pledge summary.
 - **Word:** Word for Today with earlier verses, Prayers, Service Summaries, Grow in Faith, Testimonies, Prayer Requests,
   Service Program (with links to songs) and Songs.
-- **Pledges:** their own pledges with payment history, and their project and event contributions. Tithe, thanksgiving,
-  offertory and Good Samaritan giving is deliberately not shown to members.
+- **Pledges:** their own pledges with payment history, and their project and event contributions. Tithe, thanksgiving and
+  offertory giving is deliberately not shown to members.
 - **Prayer time:** a popup at the member's own prayer times and days (Profile > Notification settings).
 - **Church:** announcements, upcoming programs, Health and Education department tips
 - **Profile:** their details, change password (also changes the website password), sign out

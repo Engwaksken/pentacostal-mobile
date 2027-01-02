@@ -9,8 +9,8 @@ import '../widgets/ui.dart';
 import 'home_shell.dart';
 import 'notifications_screen.dart';
 
-/// The member's own pledges, and their project and event contributions. Tithe, thanksgiving, offertory and
-/// Good Samaritan giving is deliberately not shown to members, as on the website.
+/// The member's own pledges, and their project and event contributions. Tithe, thanksgiving and offertory
+/// giving is deliberately not shown to members, as on the website.
 class GivingScreen extends StatelessWidget {
   const GivingScreen({super.key, this.initialTab = 0});
 

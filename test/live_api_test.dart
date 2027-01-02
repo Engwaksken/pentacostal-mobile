@@ -40,7 +40,7 @@ void main() {
     ]) {
       expect((await call())['success'], isTrue);
     }
-    for (final t in ['offertory', 'tithe', 'thanksgiving', 'good_samaritan']) {
+    for (final t in ['offertory', 'tithe', 'thanksgiving']) {
       await expectLater(api.get('giving', {'type': t}), throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 403)));
     }
     await session.signOut();
