@@ -10,6 +10,7 @@ import '../widgets/ui.dart';
 import 'church_screen.dart';
 import 'dashboard_screen.dart';
 import 'edit_profile_screen.dart';
+import 'family_screen.dart';
 import 'giving_screen.dart';
 import 'notes_screen.dart';
 import 'notification_settings_screen.dart';
@@ -208,6 +209,15 @@ class _Menu extends StatelessWidget {
             title: const Text('My Notes'),
             onTap: () => run((context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotesScreen()))),
           )),
+          heading('My family & church'),
+          for (final (i, t) in FamilyScreen.tabs.indexed)
+            tile(ListTile(
+              leading: Icon(t.icon),
+              title: Text(t.label),
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: 24, right: 16),
+              onTap: () => run((context) => Navigator.push(context, MaterialPageRoute(builder: (_) => FamilyScreen(initialTab: i)))),
+            )),
           heading('My pledges & support'),
           for (final (i, t) in GivingScreen.tabs.indexed) item(t.icon, t.label, 1, i),
           ],

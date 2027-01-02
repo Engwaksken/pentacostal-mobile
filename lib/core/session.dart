@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_client.dart';
 import 'branding.dart';
 import 'fingerprint.dart';
+import 'voice_notes.dart';
 import 'format.dart';
 
 /// Where the sign-in token is kept between app launches.
@@ -63,13 +64,16 @@ class PendingSignIn {
 
 /// Signed-in state for the whole app.
 class Session extends ChangeNotifier {
-  Session({required this.api, required this.store, this.fingerprint}) {
+  Session({required this.api, required this.store, this.fingerprint, this.voice}) {
     api.onUnauthorized = _expire;
   }
 
   final ApiClient api;
   final TokenStore store;
   final Fingerprint? fingerprint;
+
+  /// Records and plays voice notes; null where the phone cannot.
+  final VoiceNotes? voice;
 
   /// Whether this phone can check a fingerprint, and whether the signed-in user turned it on.
   bool fingerprintAvailable = false;
